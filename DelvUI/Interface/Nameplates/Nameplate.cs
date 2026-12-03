@@ -394,9 +394,8 @@ namespace DelvUI.Interface.Nameplates
             }
 
             // state icon
-            if (Config.StateIconConfig.Enabled && 
-                data.NamePlateIconId > 0 && 
-                Config.StateIconConfig.ShouldDrawIcon(data.NamePlateIconId))
+            uint? stateIconId = Config.StateIconConfig.GetIconId(character, data.NamePlateIconId);
+            if (Config.StateIconConfig.Enabled && stateIconId.HasValue)
             {
                 NameplateAnchor? anchor = anchors.GetAnchor(Config.StateIconConfig.NameplateLabelAnchor, Config.StateIconConfig.PrioritizeHealthBarAnchor);
                 anchor = anchor ?? new NameplateAnchor(data.ScreenPosition, Vector2.Zero);
@@ -408,7 +407,7 @@ namespace DelvUI.Interface.Nameplates
                 {
                     DrawHelper.DrawInWindow(_config.ID + "_stateIcon", iconPos, Config.StateIconConfig.Size, false, (drawList) =>
                     {
-                        DrawHelper.DrawIcon((uint)data.NamePlateIconId, iconPos, Config.StateIconConfig.Size, false, alpha, drawList);
+                        DrawHelper.DrawIcon(stateIconId.Value, iconPos, Config.StateIconConfig.Size, false, alpha, drawList);
                     });
                 }
                 ));

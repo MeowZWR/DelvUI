@@ -1,5 +1,6 @@
 # 2.8.0.0
 - Fixing plugin errors with Beastmaster.
+- Added nameplate player state icon options grouped as Away/Busy, Role-playing, Party Status, Crafting Status, and Activity Status (including Group Pose).
 
 # 2.7.0.1
 - Fixed Summoner's Bars.

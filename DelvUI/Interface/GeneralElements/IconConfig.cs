@@ -4,7 +4,9 @@ using DelvUI.Config.Attributes;
 using DelvUI.Enums;
 using DelvUI.Helpers;
 using DelvUI.Interface.Party;
+using Lumina.Excel.Sheets;
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 
 namespace DelvUI.Interface.GeneralElements
@@ -109,6 +111,39 @@ namespace DelvUI.Interface.GeneralElements
 
     public class NameplatePlayerIconConfig : NameplateIconConfig
     {
+        public const uint StatusBusy = 12;
+        public const uint StatusPlayingTripleTriad = 14;
+        public const uint StatusViewingCutscene = 15;
+        public const uint StatusUsingChocoboPorter = 16;
+        public const uint StatusAway = 17;
+        public const uint StatusCameraMode = 18;
+        public const uint StatusLookingForRepairs = 19;
+        public const uint StatusLookingToRepair = 20;
+        public const uint StatusLookingToMeld = 21;
+        public const uint StatusRolePlaying = 22;
+        public const uint StatusLookingForParty = 23;
+        public const uint StatusWaitingForDutyFinder = 25;
+        public const uint StatusRecruitingPartyMembers = 26;
+
+        private static readonly uint[] TrackedStatusIds =
+        {
+            StatusBusy,
+            StatusPlayingTripleTriad,
+            StatusViewingCutscene,
+            StatusUsingChocoboPorter,
+            StatusAway,
+            StatusCameraMode,
+            StatusLookingForRepairs,
+            StatusLookingToRepair,
+            StatusLookingToMeld,
+            StatusRolePlaying,
+            StatusLookingForParty,
+            StatusWaitingForDutyFinder,
+            StatusRecruitingPartyMembers
+        };
+
+        private static readonly Dictionary<uint, uint> StatusIconCache = new();
+
         public NameplatePlayerIconConfig() : base() { }
 
         public NameplatePlayerIconConfig(Vector2 position, Vector2 size, DrawAnchor anchor, DrawAnchor frameAnchor)
@@ -120,12 +155,111 @@ namespace DelvUI.Interface.GeneralElements
         [Order(19)]
         public bool OnlyShowDisconnected = false;
 
+        [Checkbox("Show Away/Busy", spacing = true)]
+        [Order(20)]
+        public bool ShowAwayBusy = true;
+
+        [Checkbox("Show Role-playing")]
+        [Order(21)]
+        public bool ShowRolePlaying = true;
+
+        [Checkbox("Show Party Status", help = "Looking for Party, Recruiting Party Members, and Waiting for Duty Finder.")]
+        [Order(22)]
+        public bool ShowPartyStatus = true;
+
+        [Checkbox("Show Crafting Status", help = "Looking to Meld Materia, Looking to Repair, and Looking for Repairs.")]
+        [Order(23)]
+        public bool ShowCraftingStatus = true;
+
+        [Checkbox("Show Activity Status", help = "Camera Mode (Group Pose), Viewing Cutscene, Playing Triple Triad, and Using a Chocobo Porter.")]
+        [Order(24)]
+        public bool ShowActivityStatus = true;
+
         public bool ShouldDrawIcon(int iconId)
         {
             if (!OnlyShowDisconnected) { return true; }
 
+            return IsDisconnectedIcon(iconId);
+        }
+
+        public uint? GetIconId(ICharacter character, int namePlateIconId)
+        {
+            if (OnlyShowDisconnected)
+            {
+                return IsDisconnectedIcon(namePlateIconId) ? (uint)namePlateIconId : null;
+            }
+
+            uint statusId = character.OnlineStatus.RowId;
+            if (IsStatusEnabled(statusId))
+            {
+                uint statusIcon = IconForStatus(statusId);
+                if (statusIcon > 0)
+                {
+                    return statusIcon;
+                }
+            }
+
+            if (namePlateIconId > 0 && !IsDisabledTrackedIcon(namePlateIconId))
+            {
+                return (uint)namePlateIconId;
+            }
+
+            return null;
+        }
+
+        public bool IsStatusEnabled(uint statusId)
+        {
+            return statusId switch
+            {
+                StatusAway or StatusBusy => ShowAwayBusy,
+                StatusRolePlaying => ShowRolePlaying,
+                StatusLookingForParty or StatusRecruitingPartyMembers or StatusWaitingForDutyFinder => ShowPartyStatus,
+                StatusLookingToMeld or StatusLookingToRepair or StatusLookingForRepairs => ShowCraftingStatus,
+                StatusCameraMode or StatusViewingCutscene or StatusPlayingTripleTriad or StatusUsingChocoboPorter => ShowActivityStatus,
+                _ => false
+            };
+        }
+
+        private bool IsDisabledTrackedIcon(int iconId)
+        {
+            foreach (uint statusId in TrackedStatusIds)
+            {
+                if (MatchesStatusIcon(iconId, statusId) && !IsStatusEnabled(statusId))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool IsDisconnectedIcon(int iconId)
+        {
             return (iconId >= 61503 && iconId <= 61505) ||
                    (iconId >= 61553 && iconId <= 61555);
+        }
+
+        private static bool MatchesStatusIcon(int iconId, uint statusId)
+        {
+            uint icon = IconForStatus(statusId);
+            return icon > 0 && (iconId == icon || iconId == icon + 50);
+        }
+
+        private static uint IconForStatus(uint statusId)
+        {
+            if (StatusIconCache.TryGetValue(statusId, out uint cachedIcon))
+            {
+                return cachedIcon;
+            }
+
+            uint icon = 0;
+            if (Plugin.DataManager.GetExcelSheet<OnlineStatus>().TryGetRow(statusId, out OnlineStatus row))
+            {
+                icon = row.Icon;
+            }
+
+            StatusIconCache[statusId] = icon;
+            return icon;
         }
     }
 

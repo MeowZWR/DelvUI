@@ -1279,6 +1279,14 @@ namespace DelvUI.Localization
 
             // Only Show系列
             AddTranslation("Only show disconnected icon", "仅显示断线图标", "Only show disconnected icon");
+            AddTranslation("Show Away/Busy", "显示离开/忙碌", "Show Away/Busy");
+            AddTranslation("Show Role-playing", "显示角色扮演中", "Show Role-playing");
+            AddTranslation("Show Party Status", "显示组队相关", "Show Party Status");
+            AddTranslation("Looking for Party, Recruiting Party Members, and Waiting for Duty Finder.", "希望组队、招募队员、正在排队副本。", "Looking for Party, Recruiting Party Members, and Waiting for Duty Finder.");
+            AddTranslation("Show Crafting Status", "显示制作相关", "Show Crafting Status");
+            AddTranslation("Looking to Meld Materia, Looking to Repair, and Looking for Repairs.", "接受镶嵌魔晶石请求、接受修理请求、寻求修理。", "Looking to Meld Materia, Looking to Repair, and Looking for Repairs.");
+            AddTranslation("Show Activity Status", "显示活动状态", "Show Activity Status");
+            AddTranslation("Camera Mode (Group Pose), Viewing Cutscene, Playing Triple Triad, and Using a Chocobo Porter.", "拍照模式（GPose）、观看过场、玩九宫幻卡、使用陆行鸟运送。", "Camera Mode (Group Pose), Viewing Cutscene, Playing Triple Triad, and Using a Chocobo Porter.");
             AddTranslation("Only Show when not at full Health", "仅在生命值未满时显示", "Only Show when not at full Health");
             AddTranslation("Only show when targeted", "仅在锁定时显示", "Only show when targeted");
             AddTranslation("Only show when under GCD Threshold", "仅在GCD阈值以下时显示", "Only show when under GCD Threshold");
