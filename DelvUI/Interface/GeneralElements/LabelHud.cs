@@ -73,9 +73,27 @@ namespace DelvUI.Interface.GeneralElements
             DrawLabel(text, pos, size, Color(actor));
         }
 
-        public void DrawLabel(string text, Vector2 pos, Vector2 size, PluginConfigColor color, float? alpha = null)
+        public Vector2 MeasureText(string text)
         {
-            if (!Config.Enabled) { return; }
+            if (Config.UseSystemFont())
+            {
+                ImGui.PushFont(UiBuilder.DefaultFont);
+                Vector2 size = ImGui.CalcTextSize(text) * Config.GetFontScale();
+                ImGui.PopFont();
+                return size;
+            }
+            else
+            {
+                using (FontsManager.Instance.PushFont(Config.FontID))
+                {
+                    return ImGui.CalcTextSize(text) * Config.GetFontScale();
+                }
+            }
+        }
+
+        public void DrawLabel(string text, Vector2 pos, Vector2 size, PluginConfigColor color, float? alpha = null, bool ignoreEnabled = false)
+        {
+            if (!ignoreEnabled && !Config.Enabled) { return; }
 
             PluginConfigColor fillColor = color;
             PluginConfigColor shadowColor = Config.ShadowConfig.Color;
@@ -124,6 +142,137 @@ namespace DelvUI.Interface.GeneralElements
                     }
                 }
             });
+        }
+
+        public void DrawColoredLabel(
+            string fullText,
+            string? coloredTarget,
+            Interface.Nameplates.ColoredTextSegment[]? segments,
+            Vector2 pos,
+            Vector2 size,
+            PluginConfigColor color,
+            float? alpha = null,
+            bool ignoreEnabled = false)
+        {
+            if (segments == null || segments.Length == 0)
+            {
+                DrawLabel(fullText, pos, size, color, alpha, ignoreEnabled);
+                return;
+            }
+
+            if (!ignoreEnabled && !Config.Enabled) { return; }
+
+            string prefix = "";
+            string suffix = "";
+            if (!string.IsNullOrEmpty(coloredTarget))
+            {
+                int idx = fullText.IndexOf(coloredTarget, StringComparison.Ordinal);
+                if (idx < 0)
+                {
+                    DrawLabel(fullText, pos, size, color, alpha, ignoreEnabled);
+                    return;
+                }
+
+                if (idx > 0)
+                {
+                    prefix = fullText.Substring(0, idx);
+                }
+                int afterIdx = idx + coloredTarget.Length;
+                if (afterIdx < fullText.Length)
+                {
+                    suffix = fullText.Substring(afterIdx);
+                }
+            }
+
+            PluginConfigColor defaultFill = color;
+            PluginConfigColor shadowColor = Config.ShadowConfig.Color;
+            PluginConfigColor defaultOutline = Config.GetOutlineColor();
+
+            if (alpha.HasValue)
+            {
+                defaultFill = defaultFill.WithAlpha(alpha.Value);
+                shadowColor = shadowColor.WithAlpha(alpha.Value);
+                defaultOutline = defaultOutline.WithAlpha(alpha.Value);
+            }
+
+            float alphaScale = alpha ?? color.Vector.W;
+            float fontScale = Config.GetFontScale();
+
+            Action<ImDrawListPtr> action = (ImDrawListPtr drawList) =>
+            {
+                float cursorX = pos.X;
+
+                void DrawPart(string partText, uint fillAbgr, uint outlineAbgr)
+                {
+                    if (string.IsNullOrEmpty(partText)) { return; }
+
+                    Vector2 partPos = new Vector2(cursorX, pos.Y);
+                    if (Config.ShadowConfig.Enabled)
+                    {
+                        DrawHelper.DrawShadowText(partText, partPos, fillAbgr, shadowColor.Base, drawList, Config.ShadowConfig.Offset, Config.ShadowConfig.Thickness);
+                    }
+
+                    if (Config.ShowOutline)
+                    {
+                        DrawHelper.DrawOutlinedText(partText, partPos, fillAbgr, outlineAbgr, drawList);
+                    }
+
+                    if (!Config.ShowOutline && !Config.ShadowConfig.Enabled)
+                    {
+                        drawList.AddText(partPos, fillAbgr, partText);
+                    }
+
+                    cursorX += ImGui.CalcTextSize(partText).X * fontScale;
+                }
+
+                if (prefix.Length > 0)
+                {
+                    DrawPart(prefix, defaultFill.Base, defaultOutline.Base);
+                }
+
+                foreach (var seg in segments)
+                {
+                    uint segFill = seg.ForegroundAbgr.HasValue
+                        ? ApplyAlphaToAbgr(seg.ForegroundAbgr.Value, alphaScale)
+                        : defaultFill.Base;
+                    uint segOutline = seg.GlowAbgr.HasValue
+                        ? ApplyAlphaToAbgr(seg.GlowAbgr.Value, alphaScale)
+                        : defaultOutline.Base;
+
+                    DrawPart(seg.Text, segFill, segOutline);
+                }
+
+                if (suffix.Length > 0)
+                {
+                    DrawPart(suffix, defaultFill.Base, defaultOutline.Base);
+                }
+            };
+
+            DrawHelper.DrawInWindow(ID, pos, size, false, (drawList) =>
+            {
+                if (Config.UseSystemFont())
+                {
+                    ImGui.SetWindowFontScale(fontScale);
+                    ImGui.PushFont(UiBuilder.DefaultFont);
+                    action(drawList);
+                    ImGui.PopFont();
+                    ImGui.SetWindowFontScale(1);
+                }
+                else
+                {
+                    using (FontsManager.Instance.PushFont(Config.FontID))
+                    {
+                        action(drawList);
+                    }
+                }
+            });
+        }
+
+        private static uint ApplyAlphaToAbgr(uint abgr, float alpha)
+        {
+            uint baseAlpha = (abgr >> 24) & 0xFF;
+            uint scaledAlpha = (uint)Math.Clamp((int)MathF.Round(baseAlpha * alpha), 0, 255);
+            return (abgr & 0x00FFFFFF) | (scaledAlpha << 24);
         }
 
         public virtual PluginConfigColor Color(IGameObject? actor = null)

@@ -71,7 +71,7 @@ namespace DelvUI.Interface.Nameplates
             var (nameText, namePos, nameSize, nameColor) = _nameLabelHud.PreCalculate(origin + swapOffset, barAnchor?.Size, data.GameObject, data.Name, isPlayerName: data.Kind == ObjectKind.Pc);
             drawActions.Add((_config.NameLabelConfig.StrataLevel, () =>
             {
-                _nameLabelHud.DrawLabel(nameText, namePos, nameSize, nameColor, nameAlpha);
+                _nameLabelHud.DrawColoredLabel(nameText, data.Name, data.NameSegments, namePos, nameSize, nameColor, nameAlpha);
             }
             ));
 
@@ -82,12 +82,92 @@ namespace DelvUI.Interface.Nameplates
             {
                 drawActions.Add((_config.TitleLabelConfig.StrataLevel, () =>
                 {
-                    _titleLabelHud.DrawLabel(titleText, titlePos, titleSize, titleColor, titleAlpha);
+                    _titleLabelHud.DrawColoredLabel(titleText, data.Title, data.TitleSegments, titlePos, titleSize, titleColor, titleAlpha);
                 }
                 ));
             }
 
+            AddExtraTextDrawActions(drawActions, data, origin, barAnchor, namePos, nameSize, titlePos, titleSize);
+
             return drawActions;
+        }
+
+        protected void AddExtraTextDrawActions(
+            List<(StrataLevel, Action)> drawActions,
+            NameplateData data,
+            Vector2 origin,
+            NameplateAnchor? barAnchor,
+            Vector2 namePos,
+            Vector2 nameSize,
+            Vector2 titlePos,
+            Vector2 titleSize)
+        {
+            if (string.IsNullOrEmpty(data.ExtraText))
+            {
+                return;
+            }
+
+            bool hasName = _config.NameLabelConfig.Enabled && nameSize.Y > 0;
+            bool hasTitle = _config.TitleLabelConfig.Enabled && data.Title.Length > 0 && titleSize.Y > 0;
+
+            float centerX;
+            float currentTopY;
+
+            if (hasName && hasTitle)
+            {
+                centerX = namePos.X + nameSize.X / 2f;
+                currentTopY = System.MathF.Min(namePos.Y, titlePos.Y);
+            }
+            else if (hasName)
+            {
+                centerX = namePos.X + nameSize.X / 2f;
+                currentTopY = namePos.Y;
+            }
+            else if (hasTitle)
+            {
+                centerX = titlePos.X + titleSize.X / 2f;
+                currentTopY = titlePos.Y;
+            }
+            else if (barAnchor.HasValue)
+            {
+                centerX = barAnchor.Value.Position.X + barAnchor.Value.Size.X / 2f;
+                currentTopY = barAnchor.Value.Position.Y;
+            }
+            else
+            {
+                centerX = origin.X;
+                currentTopY = origin.Y;
+            }
+
+            LabelHud labelHud = _config.TitleLabelConfig.Enabled ? _titleLabelHud : _nameLabelHud;
+            LabelConfig labelConfig = _config.TitleLabelConfig.Enabled ? (LabelConfig)_config.TitleLabelConfig : _config.NameLabelConfig;
+            PluginConfigColor color = labelHud.Color(data.GameObject);
+            float alpha = _config.RangeConfig.AlphaForDistance(data.Distance, labelConfig.Color.Vector.W);
+
+            string[] lines = data.ExtraText.Split('\n');
+            for (int i = lines.Length - 1; i >= 0; i--)
+            {
+                string line = lines[i];
+                if (string.IsNullOrEmpty(line))
+                {
+                    continue;
+                }
+
+                ColoredTextSegment[]? lineSegments =
+                    data.ExtraLinesSegments != null && i < data.ExtraLinesSegments.Length
+                        ? data.ExtraLinesSegments[i]
+                        : null;
+
+                Vector2 lineSize = labelHud.MeasureText(line);
+                Vector2 linePos = new Vector2(centerX - lineSize.X / 2f, currentTopY - lineSize.Y - 2f);
+                currentTopY = linePos.Y;
+
+                drawActions.Add((labelConfig.StrataLevel, () =>
+                {
+                    labelHud.DrawColoredLabel(line, null, lineSegments, linePos, lineSize, color, alpha, ignoreEnabled: true);
+                }
+                ));
+            }
         }
     }
 
@@ -316,7 +396,7 @@ namespace DelvUI.Interface.Nameplates
             var (nameText, namePos, nameSize, nameColor) = _nameLabelHud.PreCalculate(origin + swapOffset, barAnchor?.Size, data.GameObject, data.Name, isPlayerName: data.Kind == ObjectKind.Pc);
             drawActions.Add((_config.NameLabelConfig.StrataLevel, () =>
             {
-                _nameLabelHud.DrawLabel(nameText, namePos, nameSize, nameColor, nameAlpha);
+                _nameLabelHud.DrawColoredLabel(nameText, data.Name, data.NameSegments, namePos, nameSize, nameColor, nameAlpha);
             }
             ));
 
@@ -327,10 +407,12 @@ namespace DelvUI.Interface.Nameplates
             {
                 drawActions.Add((_config.TitleLabelConfig.StrataLevel, () =>
                 {
-                    _titleLabelHud.DrawLabel(titleText, titlePos, titleSize, titleColor, titleAlpha);
+                    _titleLabelHud.DrawColoredLabel(titleText, data.Title, data.TitleSegments, titlePos, titleSize, titleColor, titleAlpha);
                 }
                 ));
             }
+
+            AddExtraTextDrawActions(drawActions, data, origin, barAnchor, namePos, nameSize, titlePos, titleSize);
 
             // extras anchor
             NameplateExtrasAnchors extrasAnchors = new NameplateExtrasAnchors(

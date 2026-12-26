@@ -45,6 +45,10 @@ namespace DelvUI.Interface.GeneralElements
         [Order(21)]
         public bool AlwaysShowTargetNameplate = true;
 
+        [Checkbox("Show third-party plugin nameplate text", spacing = true, help = "Reads the final rendered game nameplate text (e.g. from plugins using Dalamud NamePlateGui) and displays injected prefixes, suffixes, or extra lines on DelvUI nameplates.")]
+        [Order(22)]
+        public bool UseRenderedNameplateText = true;
+
         public int RaycastFlag() => OcclusionType == NameplatesOcclusionType.WallsAndObjects ? 0x2000 : 0x4000;
     }
 

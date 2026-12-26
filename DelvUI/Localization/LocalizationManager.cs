@@ -357,6 +357,7 @@ namespace DelvUI.Localization
             
             AddTranslation("Always Show", "始终显示", "Always Show");
             AddTranslation("Always show nameplate for target", "始终显示目标的角色名牌", "Always show nameplate for target");
+            AddTranslation("Show third-party plugin nameplate text", "显示第三方插件注入的名牌文本与颜色", "Show third-party plugin nameplate text");
             AddTranslation("Always show when crafting", "制作时始终显示", "Always show when crafting");
             AddTranslation("Always show when gathering", "采集时始终显示", "Always show when gathering");
             AddTranslation("Always show when in duty", "在副本中始终显示", "Always show when in duty");
@@ -1618,6 +1619,10 @@ namespace DelvUI.Localization
             AddTranslation("Disclaimer: DelvUI relies heavily on the the game's default nameplates so this setting won't be a huge improvement.\nThis setting tries to prevent nameplates from being cutoff in the border of the screen, but it won't keep showing nameplates that the game wouldn't.", 
                 "免责声明：DelvUI很大程度上依赖于游戏默认角色名牌，因此此设置不会有巨大改善。\n此设置尝试防止角色名牌在屏幕边缘被截断，但不会显示游戏本身不会显示的角色名牌。", 
                 "Disclaimer: DelvUI relies heavily on the the game's default nameplates so this setting won't be a huge improvement.\nThis setting tries to prevent nameplates from being cutoff in the border of the screen, but it won't keep showing nameplates that the game wouldn't.");
+
+            AddTranslation("Reads the final rendered game nameplate text (e.g. from plugins using Dalamud NamePlateGui) and displays injected prefixes, suffixes, or extra lines on DelvUI nameplates.", 
+                "读取游戏最终渲染的角色名牌文本与颜色（如通过 Dalamud NamePlateGui 注入的插件内容，含 Honorific 彩色称号、状态前缀/后缀或额外行），并在 DelvUI 角色名牌上同步显示。", 
+                "Reads the final rendered game nameplate text (e.g. from plugins using Dalamud NamePlateGui) and displays injected prefixes, suffixes, or extra lines on DelvUI nameplates.");
             
             AddTranslation("Enabling this will disable right clicking buffs off, or the shortcut to blacklist/whitelist a status effect.", 
                 "启用后将禁用右键点击移除增益，或将状态效果加入黑/白名单的快捷方式。", 
